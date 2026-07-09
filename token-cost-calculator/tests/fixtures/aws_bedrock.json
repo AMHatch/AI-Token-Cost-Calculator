@@ -1,0 +1,19 @@
+{
+  "products": {
+    "SKU1IN": {"attributes": {"model": "Claude Sonnet 4.6", "provider": "Anthropic", "inferenceType": "Input tokens"}},
+    "SKU1OUT": {"attributes": {"model": "Claude Sonnet 4.6", "provider": "Anthropic", "inferenceType": "Output tokens"}},
+    "SKU1CACHE": {"attributes": {"model": "Claude Sonnet 4.6", "provider": "Anthropic", "inferenceType": "Cache read input tokens"}},
+    "SKU2IN": {"attributes": {"model": "Nova Pro", "provider": "Amazon", "inferenceType": "Input tokens"}},
+    "SKU2OUT": {"attributes": {"model": "Nova Pro", "provider": "Amazon", "inferenceType": "Output tokens"}},
+    "SKUNOPRICE": {"attributes": {"model": "Ghost Model", "provider": "X", "inferenceType": "Input tokens"}}
+  },
+  "terms": {
+    "OnDemand": {
+      "SKU1IN": {"SKU1IN.T1": {"priceDimensions": {"D1": {"pricePerUnit": {"USD": "0.0030"}}}}},
+      "SKU1OUT": {"SKU1OUT.T1": {"priceDimensions": {"D1": {"pricePerUnit": {"USD": "0.0150"}}}}},
+      "SKU1CACHE": {"SKU1CACHE.T1": {"priceDimensions": {"D1": {"pricePerUnit": {"USD": "0.0003"}}}}},
+      "SKU2IN": {"SKU2IN.T1": {"priceDimensions": {"D1": {"pricePerUnit": {"USD": "0.0008"}}}}},
+      "SKU2OUT": {"SKU2OUT.T1": {"priceDimensions": {"D1": {"pricePerUnit": {"USD": "0.0032"}}}}}
+    }
+  }
+}
