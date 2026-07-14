@@ -1,0 +1,24 @@
+{
+  "_comment": "Demo/fallback seed pricing so the app works offline and before the first successful fetch. Prices are per 1M tokens in USD and WILL go stale — the automated fetchers are the source of truth once they run. Do not treat this file as permanent truth.",
+  "models": [
+    {"provider": "anthropic", "model_id": "claude-fable-5", "display_name": "Claude Fable 5", "input_per_1m": 10.0, "output_per_1m": 50.0, "cached_input_per_1m": 1.0, "cache_write_per_1m": 12.5, "context_window": 1000000},
+    {"provider": "anthropic", "model_id": "claude-opus-4-8", "display_name": "Claude Opus 4.8", "input_per_1m": 5.0, "output_per_1m": 25.0, "cached_input_per_1m": 0.5, "cache_write_per_1m": 6.25, "context_window": 1000000},
+    {"provider": "anthropic", "model_id": "claude-sonnet-5", "display_name": "Claude Sonnet 5", "input_per_1m": 3.0, "output_per_1m": 15.0, "cached_input_per_1m": 0.3, "cache_write_per_1m": 3.75, "context_window": 1000000},
+    {"provider": "anthropic", "model_id": "claude-sonnet-4-6", "display_name": "Claude Sonnet 4.6", "input_per_1m": 3.0, "output_per_1m": 15.0, "cached_input_per_1m": 0.3, "cache_write_per_1m": 3.75, "context_window": 1000000},
+    {"provider": "anthropic", "model_id": "claude-haiku-4-5", "display_name": "Claude Haiku 4.5", "input_per_1m": 1.0, "output_per_1m": 5.0, "cached_input_per_1m": 0.1, "cache_write_per_1m": 1.25, "context_window": 200000},
+    {"provider": "openai", "model_id": "gpt-5", "display_name": "GPT-5", "input_per_1m": 1.25, "output_per_1m": 10.0, "cached_input_per_1m": 0.125, "context_window": 400000},
+    {"provider": "openai", "model_id": "gpt-5-mini", "display_name": "GPT-5 mini", "input_per_1m": 0.25, "output_per_1m": 2.0, "cached_input_per_1m": 0.025, "context_window": 400000},
+    {"provider": "openai", "model_id": "gpt-4o", "display_name": "GPT-4o", "input_per_1m": 2.5, "output_per_1m": 10.0, "cached_input_per_1m": 1.25, "context_window": 128000},
+    {"provider": "openai", "model_id": "gpt-4o-mini", "display_name": "GPT-4o mini", "input_per_1m": 0.15, "output_per_1m": 0.6, "cached_input_per_1m": 0.075, "context_window": 128000},
+    {"provider": "openai", "model_id": "o3", "display_name": "OpenAI o3", "input_per_1m": 2.0, "output_per_1m": 8.0, "cached_input_per_1m": 0.5, "context_window": 200000},
+    {"provider": "google", "model_id": "gemini-2.5-pro", "display_name": "Gemini 2.5 Pro", "input_per_1m": 1.25, "output_per_1m": 10.0, "context_window": 1000000},
+    {"provider": "google", "model_id": "gemini-2.5-flash", "display_name": "Gemini 2.5 Flash", "input_per_1m": 0.3, "output_per_1m": 2.5, "context_window": 1000000},
+    {"provider": "mistral", "model_id": "mistral-large", "display_name": "Mistral Large", "input_per_1m": 2.0, "output_per_1m": 6.0, "context_window": 128000},
+    {"provider": "together", "model_id": "llama-3.3-70b", "display_name": "Llama 3.3 70B (Together)", "input_per_1m": 0.88, "output_per_1m": 0.88, "context_window": 128000}
+  ],
+  "aliases": [
+    {"alias": "claude-4.5-haiku", "provider": "anthropic", "model_id": "claude-haiku-4-5"},
+    {"alias": "claude-4.6-sonnet", "provider": "anthropic", "model_id": "claude-sonnet-4-6"},
+    {"alias": "gpt4o", "provider": "openai", "model_id": "gpt-4o"}
+  ]
+}

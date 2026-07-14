@@ -1,0 +1,5 @@
+Model,Input Tokens,Output Tokens
+claude-haiku-4-5,1000,500
+,2000,300
+claude-haiku-4-5,not-a-number,100
+claude-haiku-4-5,"3,000",250

@@ -1,0 +1,3 @@
+LLM Engine,Prompt Tokens,Completion Tokens,Datetime
+claude-haiku-4-5,1000000,50000,2026-06-30 08:00:00
+claude-haiku-4-5,2000000,100000,2026-06-30 09:00:00

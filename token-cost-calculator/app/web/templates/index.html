@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Token Cost Calculator</title>
+<style>
+  :root { --accent: #0b6e4f; --muted: #667; --border: #d8d8e0; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1b1b22; }
+  header { background: #10131a; color: #fff; padding: 14px 24px; }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px; }
+  nav.tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  nav.tabs button { border: 1px solid var(--border); background: #fff; padding: 8px 16px;
+    border-radius: 8px 8px 0 0; cursor: pointer; font-size: .95rem; }
+  nav.tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  section.panel { display: none; background: #fff; border: 1px solid var(--border);
+    border-radius: 0 10px 10px 10px; padding: 20px; }
+  section.panel.active { display: block; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+  th { background: #eef0f4; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  input, select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: .9rem; }
+  input[type=number] { width: 130px; }
+  button.action { background: var(--accent); color: #fff; border: none; padding: 8px 18px;
+    border-radius: 6px; cursor: pointer; font-size: .95rem; margin-top: 10px; }
+  button.small { background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 10px; cursor: pointer; font-size: .85rem; }
+  .row-line { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .result { margin-top: 16px; }
+  .error { color: #b00020; margin-top: 10px; white-space: pre-wrap; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .75rem;
+    background: #e5efe9; color: var(--accent); }
+  .badge.stale { background: #fdeaea; color: #b00020; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .total { font-size: 1.2rem; font-weight: 700; margin-top: 10px; }
+  #mapping-step { border: 1px dashed var(--border); padding: 12px; border-radius: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header><h1>AI Token Usage &amp; Cost Calculator <span class="muted">({{ currency }})</span></h1></header>
+<main>
+  <nav class="tabs">
+    <button data-tab="manual" class="active">Manual entry</button>
+    <button data-tab="csv">CSV import</button>
+    <button data-tab="compare">Compare models</button>
+    <button data-tab="pricing">Pricing table</button>
+  </nav>
+
+  <!-- ============ Manual entry ============ -->
+  <section id="panel-manual" class="panel active">
+    <p class="muted">Pick a model, enter token counts. Add lines to cost a multi-call scenario.</p>
+    <div id="manual-lines"></div>
+    <button class="small" onclick="addLine()">+ add another line</button><br>
+    <button class="action" onclick="runCalc()">Calculate</button>
+    <div id="manual-error" class="error"></div>
+    <div id="manual-result" class="result"></div>
+  </section>
+
+  <!-- ============ CSV import ============ -->
+  <section id="panel-csv" class="panel">
+    <p class="muted">Upload a usage CSV exported from Cursor or a similar tool. Columns are auto-detected;
+      you'll be asked to map anything ambiguous.</p>
+    <input type="file" id="csv-file" accept=".csv,text/csv">
+    <button class="action" onclick="previewCsv()">Upload &amp; preview</button>
+    <div id="mapping-step" style="display:none"></div>
+    <div id="csv-error" class="error"></div>
+    <div id="csv-result" class="result"></div>
+  </section>
+
+  <!-- ============ Compare ============ -->
+  <section id="panel-compare" class="panel">
+    <p class="muted">Same token counts, costed side-by-side. Cheapest first.</p>
+    <div class="row-line">
+      <label>Input <input type="number" id="cmp-in" value="100000" min="0"></label>
+      <label>Output <input type="number" id="cmp-out" value="20000" min="0"></label>
+      <label>Cache read <input type="number" id="cmp-cr" value="0" min="0"></label>
+      <label>Cache write <input type="number" id="cmp-cw" value="0" min="0"></label>
+    </div>
+    <div id="cmp-models" class="row-line"></div>
+    <button class="small" onclick="addCompareModel()">+ add model</button><br>
+    <button class="action" onclick="runCompare()">Compare</button>
+    <div id="cmp-error" class="error"></div>
+    <div id="cmp-result" class="result"></div>
+  </section>
+
+  <!-- ============ Pricing table ============ -->
+  <section id="panel-pricing" class="panel">
+    <p class="muted">Every displayed cost is traceable to one of these rows. Source and fetch time shown per model.
+      <button class="small" onclick="refreshPricing()">Refresh pricing now</button></p>
+    <div id="pricing-status" class="muted"></div>
+    <table>
+      <thead><tr>
+        <th>Provider</th><th>Model</th>
+        <th class="num">Input /1M</th><th class="num">Output /1M</th>
+        <th class="num">Cached in /1M</th><th class="num">Cache write /1M</th>
+        <th class="num">Context</th><th>Source</th><th>Fetched</th>
+      </tr></thead>
+      <tbody id="pricing-body">
+      {% for p in prices %}
+        <tr>
+          <td>{{ p.provider }}</td>
+          <td>{{ p.display_name }} <span class="muted">({{ p.model_id }})</span>
+              {% if p.pinned %}<span class="badge">pinned</span>{% endif %}</td>
+          <td class="num">{{ symbol }}{{ "%.4f"|format(p.input_per_1m) }}</td>
+          <td class="num">{{ symbol }}{{ "%.4f"|format(p.output_per_1m) }}</td>
+          <td class="num">{% if p.cached_input_per_1m is not none %}{{ symbol }}{{ "%.4f"|format(p.cached_input_per_1m) }}{% else %}—{% endif %}</td>
+          <td class="num">{% if p.cache_write_per_1m is not none %}{{ symbol }}{{ "%.4f"|format(p.cache_write_per_1m) }}{% else %}—{% endif %}</td>
+          <td class="num">{% if p.context_window %}{{ "{:,}".format(p.context_window) }}{% else %}—{% endif %}</td>
+          <td><span class="badge {% if p.source_type == 'seed' %}stale{% endif %}">{{ p.source_type }}</span></td>
+          <td class="muted">{{ p.fetched_at.strftime("%Y-%m-%d %H:%M") }}Z</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const SYMBOL = "{{ symbol }}";
+let MODELS = [];
+
+/* ---------- shared ---------- */
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const text = await res.text();
+  let body; try { body = JSON.parse(text); } catch { body = text; }
+  if (!res.ok) throw new Error(typeof body === "object" ? JSON.stringify(body.detail ?? body, null, 2) : body);
+  return body;
+}
+function money(v) { return SYMBOL + Number(v).toFixed(6); }
+function modelOptions(selected) {
+  return MODELS.map(m => {
+    const val = m.provider + "|" + m.model_id;
+    return `<option value="${val}" ${val === selected ? "selected" : ""}>${m.provider} · ${m.display_name}</option>`;
+  }).join("");
+}
+async function loadModels() {
+  MODELS = await api("/api/models");
+  document.querySelectorAll("select.model-pick").forEach(sel => {
+    const current = sel.value;
+    sel.innerHTML = modelOptions(current);
+  });
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav.tabs button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll("section.panel").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+}));
+
+/* ---------- manual entry ---------- */
+function lineHtml() {
+  return `<div class="row-line manual-line">
+    <select class="model-pick">${modelOptions()}</select>
+    <label>Input <input type="number" class="in" value="0" min="0"></label>
+    <label>Output <input type="number" class="out" value="0" min="0"></label>
+    <label>Cache read <input type="number" class="cr" value="0" min="0"></label>
+    <label>Cache write <input type="number" class="cw" value="0" min="0"></label>
+    <button class="small" onclick="this.parentElement.remove()">remove</button>
+  </div>`;
+}
+function addLine() { document.getElementById("manual-lines").insertAdjacentHTML("beforeend", lineHtml()); }
+
+async function runCalc() {
+  const errEl = document.getElementById("manual-error"); errEl.textContent = "";
+  const items = [...document.querySelectorAll(".manual-line")].map(line => {
+    const [provider, model_id] = line.querySelector("select").value.split("|");
+    return {
+      provider, model_id,
+      input_tokens: +line.querySelector(".in").value || 0,
+      output_tokens: +line.querySelector(".out").value || 0,
+      cache_read_tokens: +line.querySelector(".cr").value || 0,
+      cache_write_tokens: +line.querySelector(".cw").value || 0,
+    };
+  });
+  if (!items.length) { errEl.textContent = "Add at least one line."; return; }
+  try {
+    const data = await api("/api/calc", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+    renderCosted(data, document.getElementById("manual-result"), /*withDays*/false);
+  } catch (e) { errEl.textContent = e.message; }
+}
+
+function renderCosted(data, el, withDays) {
+  let html = `<div class="total">Total: ${money(data.grand_total)} ${data.currency}</div>
+    <h4>Per line</h4><table><thead><tr><th>Label</th><th>Model</th>
+    <th class="num">In</th><th class="num">Out</th><th class="num">Cache r/w</th>
+    <th class="num">Input cost</th><th class="num">Output cost</th><th class="num">Cache cost</th>
+    <th class="num">Total</th><th>Price source</th></tr></thead><tbody>`;
+  for (const it of data.items) {
+    html += `<tr><td>${it.label ?? ""}</td><td>${it.display_name}</td>
+      <td class="num">${it.input_tokens.toLocaleString()}</td>
+      <td class="num">${it.output_tokens.toLocaleString()}</td>
+      <td class="num">${it.cache_read_tokens.toLocaleString()}/${it.cache_write_tokens.toLocaleString()}</td>
+      <td class="num">${money(it.breakdown.input_cost)}</td>
+      <td class="num">${money(it.breakdown.output_cost)}</td>
+      <td class="num">${money(it.breakdown.cache_read_cost + it.breakdown.cache_write_cost)}</td>
+      <td class="num"><b>${money(it.breakdown.total)}</b></td>
+      <td><span class="badge">${it.price_source_type}</span></td></tr>`;
+  }
+  html += "</tbody></table>";
+  html += aggTable("By model", data.by_model);
+  if (withDays && data.by_day?.length) html += aggTable("By day", data.by_day);
+  el.innerHTML = html;
+}
+function aggTable(title, aggs) {
+  if (!aggs?.length) return "";
+  let html = `<h4>${title}</h4><table><thead><tr><th>Key</th><th class="num">Rows</th>
+    <th class="num">Input</th><th class="num">Output</th><th class="num">Total cost</th></tr></thead><tbody>`;
+  for (const a of aggs) {
+    html += `<tr><td>${a.key}</td><td class="num">${a.rows}</td>
+      <td class="num">${a.input_tokens.toLocaleString()}</td>
+      <td class="num">${a.output_tokens.toLocaleString()}</td>
+      <td class="num"><b>${money(a.total_cost)}</b></td></tr>`;
+  }
+  return html + "</tbody></table>";
+}
+
+/* ---------- CSV ---------- */
+let CSV_MAPPING = null;
+async function previewCsv() {
+  const errEl = document.getElementById("csv-error"); errEl.textContent = "";
+  document.getElementById("csv-result").innerHTML = "";
+  const fileInput = document.getElementById("csv-file");
+  if (!fileInput.files.length) { errEl.textContent = "Choose a CSV file first."; return; }
+  const form = new FormData(); form.append("file", fileInput.files[0]);
+  try {
+    const preview = await api("/api/csv/preview", { method: "POST", body: form });
+    showMappingStep(preview);
+  } catch (e) { errEl.textContent = e.message; }
+}
+function showMappingStep(preview) {
+  CSV_MAPPING = preview.suggested_mapping;
+  const step = document.getElementById("mapping-step");
+  const fields = Object.keys(preview.suggested_mapping);
+  let html = "<b>Column mapping</b> <span class='muted'>(auto-detected — adjust if wrong)</span><br>";
+  for (const f of fields) {
+    const required = ["model","input_tokens","output_tokens"].includes(f);
+    html += `<div class="row-line"><label style="width:170px">${f}${required ? " *" : ""}</label>
+      <select data-field="${f}" onchange="CSV_MAPPING[this.dataset.field] = this.value || null">
+        <option value="">— none —</option>
+        ${preview.headers.map(h => `<option ${preview.suggested_mapping[f] === h ? "selected" : ""}>${h}</option>`).join("")}
+      </select></div>`;
+  }
+  html += `<button class="action" onclick="importCsv({})">Import with this mapping</button>`;
+  step.innerHTML = html; step.style.display = "block";
+}
+async function importCsv(modelMap) {
+  const errEl = document.getElementById("csv-error"); errEl.textContent = "";
+  const fileInput = document.getElementById("csv-file");
+  const form = new FormData();
+  form.append("file", fileInput.files[0]);
+  form.append("mapping", JSON.stringify(CSV_MAPPING));
+  form.append("model_map", JSON.stringify(modelMap));
+  form.append("save_aliases", "true");
+  try {
+    const data = await api("/api/csv/import", { method: "POST", body: form });
+    const el = document.getElementById("csv-result");
+    renderCosted(data, el, /*withDays*/true);
+    let extra = "";
+    if (data.row_errors.length) {
+      extra += `<h4>Skipped rows (${data.row_errors.length})</h4><ul>` +
+        data.row_errors.map(e => `<li>line ${e.line_number}: ${e.reason}</li>`).join("") + "</ul>";
+    }
+    if (data.unrecognized_models.length) {
+      extra += `<h4>Unrecognized models — map and re-import</h4>`;
+      for (const u of data.unrecognized_models) {
+        extra += `<div class="row-line"><code>${u.raw_name}</code>
+          <span class="muted">${u.rows} rows, ${u.total_tokens.toLocaleString()} tokens</span>
+          <select class="model-pick remap" data-raw="${u.raw_name}">${modelOptions()}</select></div>`;
+      }
+      extra += `<button class="action" onclick="reimportWithMap()">Apply mappings &amp; re-import</button>`;
+    }
+    el.insertAdjacentHTML("beforeend", extra);
+  } catch (e) { errEl.textContent = e.message; }
+}
+function reimportWithMap() {
+  const map = {};
+  document.querySelectorAll("select.remap").forEach(sel => {
+    const [provider, model_id] = sel.value.split("|");
+    map[sel.dataset.raw] = { provider, model_id };
+  });
+  importCsv(map);
+}
+
+/* ---------- compare ---------- */
+function addCompareModel() {
+  document.getElementById("cmp-models").insertAdjacentHTML(
+    "beforeend",
+    `<span><select class="model-pick cmp-model">${modelOptions()}</select>
+     <button class="small" onclick="this.parentElement.remove()">×</button></span>`
+  );
+}
+async function runCompare() {
+  const errEl = document.getElementById("cmp-error"); errEl.textContent = "";
+  const models = [...document.querySelectorAll(".cmp-model")].map(sel => {
+    const [provider, model_id] = sel.value.split("|");
+    return { provider, model_id };
+  });
+  if (models.length < 2) { errEl.textContent = "Add at least two models to compare."; return; }
+  try {
+    const data = await api("/api/compare", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        input_tokens: +document.getElementById("cmp-in").value || 0,
+        output_tokens: +document.getElementById("cmp-out").value || 0,
+        cache_read_tokens: +document.getElementById("cmp-cr").value || 0,
+        cache_write_tokens: +document.getElementById("cmp-cw").value || 0,
+        models,
+      }) });
+    let html = `<table><thead><tr><th>#</th><th>Model</th><th class="num">Input</th>
+      <th class="num">Output</th><th class="num">Total</th></tr></thead><tbody>`;
+    data.results.forEach((r, i) => {
+      html += `<tr><td>${i + 1}</td><td>${r.provider} · ${r.display_name}</td>
+        <td class="num">${money(r.breakdown.input_cost)}</td>
+        <td class="num">${money(r.breakdown.output_cost)}</td>
+        <td class="num"><b>${money(r.breakdown.total)}</b></td></tr>`;
+    });
+    document.getElementById("cmp-result").innerHTML = html + "</tbody></table>";
+  } catch (e) { errEl.textContent = e.message; }
+}
+
+/* ---------- pricing refresh ---------- */
+async function refreshPricing() {
+  const status = document.getElementById("pricing-status");
+  status.textContent = "Refreshing from official sources…";
+  try {
+    const report = await api("/api/pricing/refresh", { method: "POST" });
+    status.textContent = report.outcomes.map(o =>
+      `${o.provider}: ${o.ok ? o.records + " updated" : "FAILED (" + o.error + ") — keeping cached prices"}`
+    ).join(" · ");
+    setTimeout(() => location.reload(), 1200);
+  } catch (e) { status.textContent = "Refresh failed: " + e.message; }
+}
+
+/* ---------- init ---------- */
+loadModels().then(() => { addLine(); addCompareModel(); addCompareModel(); });
+</script>
+</body>
+</html>

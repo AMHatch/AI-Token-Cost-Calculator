@@ -1,0 +1,12 @@
+{
+  "Items": [
+    {"meterName": "gpt-4o-0806-Inp-glbl", "unitOfMeasure": "1K", "retailPrice": 0.0025, "armRegionName": "eastus"},
+    {"meterName": "gpt-4o-0806-Outp-glbl", "unitOfMeasure": "1K", "retailPrice": 0.01, "armRegionName": "eastus"},
+    {"meterName": "gpt-4o-0806-cached-Inp-glbl", "unitOfMeasure": "1K", "retailPrice": 0.00125, "armRegionName": "eastus"},
+    {"meterName": "gpt-4o-mini-0718-Inp-glbl", "unitOfMeasure": "1K", "retailPrice": 0.00015, "armRegionName": "eastus"},
+    {"meterName": "gpt-4o-mini-0718-Outp-glbl", "unitOfMeasure": "1K", "retailPrice": 0.0006, "armRegionName": "eastus"},
+    {"meterName": "some-unrelated-meter", "unitOfMeasure": "1 Hour", "retailPrice": 1.5, "armRegionName": "eastus"},
+    {"meterName": "orphan-model-Inp-glbl", "unitOfMeasure": "1K", "retailPrice": 0.001, "armRegionName": "eastus"}
+  ],
+  "NextPageLink": null
+}

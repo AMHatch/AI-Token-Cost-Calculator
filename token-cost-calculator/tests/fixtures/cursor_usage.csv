@@ -1,0 +1,5 @@
+Date,Kind,Model,Max Mode,Input (w/ Cache Write),Input (w/o Cache Write),Cache Read,Output Tokens,Total Tokens,Cost ($)
+2026-07-01T09:15:22Z,Included,claude-sonnet-4-6,No,12000,3500,88000,4200,107700,0.18
+2026-07-01T10:02:10Z,Included,claude-sonnet-4-6,No,0,1500,95000,2100,98600,0.06
+2026-07-02T14:30:05Z,Included,gpt-4o,No,0,8000,0,1200,9200,0.03
+2026-07-02T16:45:51Z,Included,mystery-model-x,No,0,5000,0,900,5900,0.02
